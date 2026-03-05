@@ -1,0 +1,580 @@
+\documentclass[aspectratio=169]{beamer}
+
+% ==========================================
+% 1. 编码与字体配置
+% ==========================================
+\usepackage{xeCJK}
+\usepackage{tikz}
+\usepackage{graphicx}
+\usepackage{listings}  % 用于代码块展示
+\usepackage{booktabs}  % 用于三线表绘制
+\usepackage{amsmath}   % 用于复杂数学公式
+\usepackage[absolute,overlay]{textpos} % 用于提供绝对坐标的文本块布局
+\usepackage{etoolbox} % 引入全局环境钩子宏包
+
+% ------------------------------------------
+\usefonttheme{serif}              % 强制 Beamer 启用衬线字体（释放 \setmainfont 的效果）
+\usefonttheme{professionalfonts}  % 阻止 Beamer 覆写数学字体
+\usepackage{newtxmath}            % 让数学公式的符号也变成 Times 风格 (若编译报错找不到宏包，可换成 \usepackage{mathptmx})
+
+% 西文（字母和数字）字体全局设置为系统本地的 Times New Roman
+\setmainfont{Times New Roman}
+
+% 定义并设置特定的中文字体
+\newCJKfontfamily\STZhongsong{STZhongsong}[AutoFakeBold] % 华文中宋
+\newCJKfontfamily\SimSun{SimSun}[AutoFakeBold]           % 宋体
+\newCJKfontfamily\Kaiti{KaiTi}[AutoFakeBold]             % 楷体
+\setCJKmainfont{SimSun} % 默认中文字体设为宋体
+
+% 全局正文文本格式设置：默认宋体，14号，列表样式
+\setbeamerfont{normal text}{size=\fontsize{14}{20}}
+\setbeamerfont{itemize/enumerate body}{size=\fontsize{14}{20}}
+\setbeamerfont{itemize/enumerate subbody}{size=\fontsize{12}{18}}
+\setbeamercolor{itemize item}{fg=black}
+\setbeamertemplate{itemize item}{}
+\setbeamertemplate{itemize subitem}{\large $\cdot$}
+\AtBeginDocument{\usebeamerfont{normal text}}
+
+% 全局正文边距设置
+\setbeamersize{text margin left=1.2cm, text margin right=1.2cm}
+
+% 图表编号、算法与参考文献
+
+% 开启图表自动编号，并将默认的 Figure/Table 汉化
+\setbeamertemplate{caption}[numbered]
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+
+% 引入算法伪代码包 (algorithm2e 配合绝对定位效果最好)
+\usepackage[ruled,linesnumbered]{algorithm2e}
+\renewcommand{\algorithmcfname}{算法} % 将标题前缀改为中文 "算法"
+\SetKwInput{KwIn}{输入}               % 汉化 Input
+\SetKwInput{KwOut}{输出}              % 汉化 Output
+
+% 3. 设置参考文献样式 (将默认的文档图标改成 [1], [2] 样式的数字)
+\setbeamertemplate{bibliography item}[text]
+\let\oldcite\cite
+\renewcommand{\cite}[1]{\textsuperscript{\oldcite{#1}}}
+
+% 统一字体大小调整 (表格、算法、参考文献)
+
+% 1. 定义一个统一的 12 号字体命令，供全局复用
+\newcommand{\mySmallerFont}{\fontsize{10}{18}\selectfont}
+\newcommand{\mySmallFont}{\fontsize{12}{18}\selectfont}
+
+% 2. 算法字体调整：让算法正文、标题前缀、标题名称 的大小强制保持一致（均使用 12 号）
+% 定义算法专用的紧凑型字体：12号字，12行距
+\newcommand{\myAlgoFont}{\fontsize{12}{12}\selectfont}
+\SetAlFnt{\myAlgoFont}
+\SetAlCapFnt{\myAlgoFont}
+\SetAlCapNameFnt{\myAlgoFont}
+
+% 3. 表格字体调整：自动将所有 tabular（表格）环境内的字体设为 12 号
+\AtBeginEnvironment{tabular}{\mySmallFont}
+
+% 4. 参考文献字体调整：全面覆盖 Beamer 默认的文献各个元素大小，并注入底层环境
+\setbeamerfont{bibliography item}{size=\mySmallFont}
+\setbeamerfont{bibliography entry author}{size=\mySmallFont}
+\setbeamerfont{bibliography entry title}{size=\mySmallFont}
+\setbeamerfont{bibliography entry location}{size=\mySmallFont}
+\setbeamerfont{bibliography entry note}{size=\mySmallFont}
+\AtBeginEnvironment{thebibliography}{\mySmallFont}
+
+% 参考文献页样式调整
+% 1. 消除 allowframebreaks 自动生成的蓝色罗马数字标号 (I, II)
+\setbeamertemplate{frametitle continuation}{} 
+
+% 2. 参考文献整体缩进参数（供您手调）
+% 负数表示向左移动，正数表示向右移动。您可以尝试 -0.5cm 或 -0.8cm 找到最合适的位置
+\newcommand{\bibIndentOffset}{-0.6cm} 
+
+% 3. 将缩进参数注入到底层环境中
+\makeatletter
+\patchcmd{\thebibliography}
+  {\advance\leftmargin\labelsep}
+  {\advance\leftmargin\labelsep \addtolength{\leftmargin}{\bibIndentOffset}}
+  {}{}
+\makeatother
+
+% 目录页样式 (带页码和引导点)
+\setbeamertemplate{section in toc}{
+    \fontsize{12}{22}\selectfont      % 使用与正文一致的 14 号字，行距稍微拉开
+    % \inserttocsection 默认自带超链接跳转功能
+    \inserttocsectionnumber.\quad\inserttocsection \dotfill \inserttocsectionpage\par
+}
+
+% 隐藏 Beamer 默认的超链接红框/青框（保持版面纯净，但链接依然可点）
+\hypersetup{hidelinks}
+
+
+% ==========================================
+% 2. 颜色定义与代码块高亮配置
+% ==========================================
+\definecolor{RUCgreen}{RGB}{11, 93, 50}      % 背景及底部的深绿色
+\definecolor{RUCkhaki}{RGB}{175, 182, 114}   % 底部卡其色
+\definecolor{RUCdark}{RGB}{30, 30, 30}       % 底部粗线的深色
+\definecolor{RUCgray}{RGB}{180, 180, 180}    % 底部细线的灰色
+
+% 代码块展示配色风格
+\lstset{
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{RUCgreen},
+    stringstyle=\color{orange},
+    frame=single,
+    breaklines=true,
+    backgroundcolor=\color{black!5},
+    xleftmargin=0.2cm,
+    xrightmargin=0.2cm
+}
+
+% ==========================================
+% 3. 布局坐标与尺寸参数配置 (供灵活调整)
+% Beamer 16:9 比例下，画布宽 16cm，高 9cm
+% ==========================================
+
+% -- 首页与末页参数 (原点在左下角) --
+\newcommand{\bgBottomWhiteY}{0.32}
+\newcommand{\bgMiddleGreenY}{2.10}
+\newcommand{\bgTopWhiteY}{6.73}
+\newcommand{\bgKhakiWidth}{4.69}
+\newcommand{\logoX}{15.5}
+\newcommand{\logoY}{8.2}
+\newcommand{\logoHeight}{1.1cm}
+\newcommand{\titleX}{8.0}
+\newcommand{\titleY}{4.8}
+\newcommand{\titleShadowXOffset}{0.08}
+\newcommand{\titleShadowYOffset}{-0.08}
+\newcommand{\subtitleX}{15.7}
+\newcommand{\subtitleY}{3.5}
+\newcommand{\authorDateX}{8.0}
+\newcommand{\authorDateY}{1.85}
+
+% -- 正文页参数 (原点在左下角) --
+\newcommand{\bgContentTopY}{7.35}       % 顶部绿条的下边缘 Y坐标
+\newcommand{\contentTitleX}{0.31}        % 正文标题 X 坐标 (左侧对齐)
+\newcommand{\contentTitleY}{8.15}       % 正文标题 Y 坐标
+\newcommand{\contentSubtitleX}{15.7}    % 正文副标题/简介 X 坐标 (右侧对齐)
+\newcommand{\contentSubtitleY}{7.85}    % 正文副标题/简介 Y 坐标
+
+\newcommand{\bgContentBottomY}{0.85}     % 底部线条的 Y坐标
+\newcommand{\contentThickLineEndX}{3.6} % 底部深色粗线结束的 X坐标
+\newcommand{\contentThinLineEndX}{14.5} % 底部灰色细线结束的 X坐标
+\newcommand{\contentLogoX}{15.5}        % 右下角 Logo X 坐标
+\newcommand{\contentLogoY}{0.48}        % 右下角 Logo Y 坐标
+
+\newcommand{\watermarkX}{13.9}          % 银杏叶水印 X 坐标 (中心)
+\newcommand{\watermarkY}{3.0}           % 银杏叶水印 Y 坐标 (中心)
+\newcommand{\watermarkWidth}{4.0cm}     % 银杏叶水印宽度
+
+% -- 内容绝对定位参数 (textpos 宏包，原点在左上角！) --
+\setlength{\TPHorizModule}{1cm}
+\setlength{\TPVertModule}{1cm}
+\newcommand{\posLeftX}{0.5}             % 左侧区域起点 X (通用/双栏左侧)
+\newcommand{\posRightX}{7.7}            % 右侧区域起点 X (双栏右侧)
+\newcommand{\posTopY}{2.2}              % 内容区距离顶部的 Y 起点
+\newcommand{\posWidthFull}{15.0}        % 全宽内容区块的宽度
+\newcommand{\posWidthHalf}{7.0}         % 半宽内容区块的宽度 (适用于双栏/左图右文)
+
+% ==========================================
+% 4. 核心模板定义
+% ==========================================
+
+% -- 正文页背景模板 --
+\setbeamertemplate{background}{
+    \begin{tikzpicture}[remember picture, overlay, shift={(current page.south west)}]
+        % 1. 顶部绿条
+        \fill[RUCgreen] (0, \bgContentTopY) rectangle (\paperwidth, \paperheight);
+        
+        % 2. 银杏叶水印 (底层)
+        \node[opacity=0.15] at (\watermarkX, \watermarkY) {\includegraphics[width=3.5cm, keepaspectratio]{ginkgo.png}};
+        
+        % 3. 底部修饰线条 (粗线+细线)
+        \draw[line width=1.5pt, RUCdark] (1.0, \bgContentBottomY) -- (\contentThickLineEndX, \bgContentBottomY);
+        \draw[line width=0.5pt, RUCgray] (\contentThickLineEndX, \bgContentBottomY) -- (\contentThinLineEndX, \bgContentBottomY);
+        
+        % 4. 右下角院徽
+        \node[anchor=south east, inner sep=0pt] at (\contentLogoX, \contentLogoY) {
+            \includegraphics[height=0.85cm, keepaspectratio]{see_logo.png}
+        };
+    \end{tikzpicture}
+}
+
+% -- 正文页页眉模板 (含标题和右侧简介) --
+\makeatletter
+\setbeamertemplate{frametitle}{
+    \begin{tikzpicture}[remember picture, overlay, shift={(current page.south west)}]
+        % 标题：阴影层 + 白色主体 (左侧居中)
+        \node[anchor=west, text=black!70] at (\contentTitleX + \titleShadowXOffset, \contentTitleY + \titleShadowYOffset) {
+            \fontsize{23}{30}\selectfont\STZhongsong\insertframetitle
+        };
+        \node[anchor=west, text=white] at (\contentTitleX, \contentTitleY) {
+            \fontsize{23}{30}\selectfont\STZhongsong\insertframetitle
+        };
+        
+        % 右侧简介文字：如果不为空则渲染为宋体
+        \ifx\insertframesubtitle\@empty\else
+            \node[anchor=east, text=white] at (\contentSubtitleX, \contentSubtitleY) {
+                \fontsize{14}{24}\selectfont\SimSun\insertframesubtitle
+            };
+        \fi
+    \end{tikzpicture}
+}
+\makeatother
+
+% -- 首页模板 --
+\setbeamertemplate{title page}{
+    \begin{tikzpicture}[remember picture, overlay, shift={(current page.south west)}]
+        \fill[RUCkhaki] (0,0) rectangle (\bgKhakiWidth, \bgBottomWhiteY);
+        \fill[RUCgreen] (\bgKhakiWidth,0) rectangle (\paperwidth, \bgBottomWhiteY);
+        \fill[white] (0,\bgBottomWhiteY) rectangle (\paperwidth, \bgMiddleGreenY);
+        \fill[RUCgreen] (0,\bgMiddleGreenY) rectangle (\paperwidth, \bgTopWhiteY);
+        \fill[white] (0,\bgTopWhiteY) rectangle (\paperwidth, \paperheight);
+        
+        \node[anchor=north east, inner sep=0pt] at (\logoX, \logoY) {
+            \includegraphics[height=\logoHeight, keepaspectratio]{ruc_logo.png}
+            \hspace{0.2cm}
+            \includegraphics[height=\logoHeight, keepaspectratio]{see_logo.png}
+        };
+        
+        \node[anchor=center, align=center, text=black!70] at (\titleX + \titleShadowXOffset, \titleY + \titleShadowYOffset) {
+            \fontsize{30}{44}\selectfont\STZhongsong \inserttitle
+        };
+        \node[anchor=center, align=center, text=white] at (\titleX, \titleY) {
+            \fontsize{30}{44}\selectfont\STZhongsong \inserttitle
+        };
+        
+        \node[anchor=north east, align=right, text=white] at (\subtitleX, \subtitleY) {
+            \fontsize{16}{24}\selectfont\SimSun \insertsubtitle
+        };
+        
+        \node[anchor=north, align=center, text=black] at (\authorDateX, \authorDateY) {
+            \fontsize{14}{24}\selectfont\Kaiti \insertauthor \\[0.17em]
+            \fontsize{14}{24}\selectfont\Kaiti \insertdate
+        };
+    \end{tikzpicture}
+}
+
+% -- 末页一键生成命令 --
+\newcommand{\thankyoupage}{
+    \begin{frame}[plain]
+        \begin{tikzpicture}[remember picture, overlay, shift={(current page.south west)}]
+            \fill[RUCkhaki] (0,0) rectangle (\bgKhakiWidth, \bgBottomWhiteY);
+            \fill[RUCgreen] (\bgKhakiWidth,0) rectangle (\paperwidth, \bgBottomWhiteY);
+            \fill[white] (0,\bgBottomWhiteY) rectangle (\paperwidth, \bgMiddleGreenY);
+            \fill[RUCgreen] (0,\bgMiddleGreenY) rectangle (\paperwidth, \bgTopWhiteY);
+            \fill[white] (0,\bgTopWhiteY) rectangle (\paperwidth, \paperheight);
+            
+            \node[anchor=north east, inner sep=0pt] at (\logoX, \logoY) {
+                \includegraphics[height=\logoHeight, keepaspectratio]{ruc_logo.png}
+                \hspace{0.2cm}
+                \includegraphics[height=\logoHeight, keepaspectratio]{see_logo.png}
+            };
+            
+            \node[anchor=center, align=center, text=black!70] at (\titleX + \titleShadowXOffset, \titleY + \titleShadowYOffset) {
+                \fontsize{32}{50}\selectfont\STZhongsong 谢谢大家
+            };
+            \node[anchor=center, align=center, text=white] at (\titleX, \titleY) {
+                \fontsize{32}{50}\selectfont\STZhongsong 谢谢大家
+            };
+        \end{tikzpicture}
+    \end{frame}
+}
+
+% ==========================================
+% 5. 示例文档内容
+% ==========================================
+\title{Main Title of the Presentation}
+\subtitle{Subtitle or Department Name}
+\author{Your Name}
+\date{2026/03/05}
+
+\begin{document}
+
+% --- 首页 ---
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+% --- 目录页 ---
+% \begin{frame}
+%     % \begin{textblock}{\posWidthFull}(\posLeftX, \posTopY)
+%     %     % 生成目录的代码
+%     %     \tableofcontents
+%     % \end{textblock}
+% \end{frame}
+
+\section{文本}
+
+% --- 带item的文本 --- 
+\begin{frame}
+    \frametitle{引言}
+    \framesubtitle{研究背景与意义}
+    \begin{itemize}
+        \item 这是一级文本，使用默认的 14 号字体。
+        \item 一级文本的第二项
+        \begin{itemize}
+            \item 这是二级文本，Beamer 会自动使用不同的项目符号（例如 `—`）并增加缩进。
+            \item 二级文本的另一个条目。
+        \end{itemize}
+        \item 继续一级文本。
+    \end{itemize}
+\end{frame}
+
+\section{图片}
+
+% --- 一页一图展示 ---
+\begin{frame}
+    \frametitle{单图绝对排版样例}
+    \framesubtitle{图片概览}
+    
+    % textblock 语法: \begin{textblock}{模块宽度}(X坐标, Y坐标)
+    \begin{textblock}{\posWidthFull}(\posLeftX, \posTopY)
+        \begin{figure}
+            \centering
+            \includegraphics[width=4cm, keepaspectratio]{MACKENZIE.png}
+            \caption{这是您可以自定义的图片标题}
+            \label{fig:my_pic} % 设置标签，用于文内引用
+        \end{figure}
+    \end{textblock}
+\end{frame}
+
+% --- 左图右文展示 ---
+\begin{frame}
+    \frametitle{左图右文排版}
+    \framesubtitle{图文混排}
+    
+    \begin{textblock}{\posWidthHalf}(\posLeftX, \posTopY)
+        \begin{figure}
+            \centering
+            \includegraphics[width=4cm, keepaspectratio]{MACKENZIE.png}
+            \caption{这是您可以自定义的图片标题}
+            \label{fig:my_pic} % 设置标签，用于文内引用
+        \end{figure}
+    \end{textblock}
+    
+    \begin{textblock}{\posWidthHalf}(\posRightX, \posTopY)
+        \begin{itemize}
+            \item 可以通过调节 \texttt{\textbackslash posLeftX} 和 \texttt{\textbackslash posTopY} 的数值来自由移动。
+            \item 这是宋体，14号文本\cite{ZGRZ202512008}。
+            \item 标准化列点符合模板要求，严格居左对齐。
+        \end{itemize}
+    \end{textblock}
+\end{frame}
+
+% --- 左文右图展示 ---
+\begin{frame}
+    \frametitle{左文右图排版}
+    \framesubtitle{图文混排}
+    
+    \begin{textblock}{\posWidthHalf}(\posLeftX, \posTopY)
+        \begin{itemize}
+            \item 文字放置在了左侧区域。
+            \item textpos 的宽度参数限定了文字不会越界超出半屏。
+            \item 右侧为高清图片展示\cite{ZGHJ202602053}。
+        \end{itemize}
+    \end{textblock}
+    
+    \begin{textblock}{\posWidthHalf}(\posRightX, \posTopY)
+        \begin{figure}
+            \centering
+            \includegraphics[width=4cm, keepaspectratio]{MACKENZIE.png}
+            \caption{这是您可以自定义的图片标题}
+            \label{fig:my_pic} % 设置标签，用于文内引用
+        \end{figure}
+    \end{textblock}
+\end{frame}
+
+% --- 一页两图展示 ---
+\begin{frame}
+    \frametitle{一页两图对比排版}
+    \framesubtitle{图片概览}
+    
+    \begin{textblock}{\posWidthHalf}(\posLeftX, \posTopY)
+        \begin{figure}
+            \centering
+            \includegraphics[width=4cm, keepaspectratio]{MACKENZIE.png}
+            \caption{这是您可以自定义的图片标题}
+            \label{fig:my_pic} % 设置标签，用于文内引用
+        \end{figure}
+    \end{textblock}
+    
+    \begin{textblock}{\posWidthHalf}(\posRightX, \posTopY)
+        \begin{figure}
+            \centering
+            \includegraphics[width=4cm, keepaspectratio]{MACKENZIE.png}
+            \caption{这是您可以自定义的图片标题}
+            \label{fig:my_pic} % 设置标签，用于文内引用
+        \end{figure}
+    \end{textblock}
+\end{frame}
+
+\section{代码和算法}
+\subsection{代码}
+
+\begin{frame}[fragile]
+    \frametitle{程序代码排版}
+    \framesubtitle{模型代码}
+    
+    \begin{textblock}{\posWidthFull}(\posLeftX, \posTopY)
+\begin{lstlisting}[language=Python]
+import numpy as np
+import pandas as pd
+
+def compute_ecology_index(data):
+    # 此处为您展示代码高亮排版样式
+    score = np.mean(data) * 0.85
+    print("人大生态环境学院模型运行中...")
+    return score
+\end{lstlisting}
+    \end{textblock}
+\end{frame}
+
+\subsection{算法}
+
+% --- 代码块展示 (注意：带代码块的 frame 必须加 [fragile]) ---
+\begin{frame}[fragile]
+    \frametitle{算法实现}
+    \framesubtitle{全屏算法}
+    
+    \begin{textblock}{\posWidthFull}(\posLeftX, \posTopY)
+        % 注意 [H] 参数，保证它能在 textblock 里面正常显示
+        \begin{algorithm}[H]
+            \caption{生态评估核心算法} \label{algo:full}
+            \KwIn{环境数据集 $D$}
+            \KwOut{综合评估得分 $S$}
+            初始化得分 $S = 0$\;
+            \ForEach{数据点 $x \in D$}{
+                计算局部特征 $f = \text{Extract}(x)$\;
+                $S = S + f \times \text{Weight}$\;
+            }
+            \Return $S$\;
+        \end{algorithm}
+        \vspace{0.2cm}
+        如算法~\ref{algo:full} 所示，我们遍历了整个数据集...
+    \end{textblock}
+\end{frame}
+
+\begin{frame}[fragile]
+    \frametitle{算法解析}
+    \framesubtitle{左文右算法}
+    
+    \begin{textblock}{\posWidthHalf}(\posLeftX, \posTopY)
+        \begin{itemize}
+            \item 右侧是我们的优化算法~\ref{algo:right}。
+            \item 我们大大降低了时间复杂度。
+            \item 通过引入自动编号，您不用再手动维护标号了。
+        \end{itemize}
+    \end{textblock}
+    
+    \begin{textblock}{\posWidthHalf}(\posRightX, \posTopY)
+        \begin{algorithm}[H]
+            \caption{优化后的快捷算法} \label{algo:right}
+            $i = 0$\;
+            \While{$i < 10$}{
+                $i = i + 1$\;
+                \eIf{满足条件}{
+                    执行 A 策略\;
+                }{
+                    执行 B 策略\;
+                }
+            }
+        \end{algorithm}
+    \end{textblock}
+\end{frame}
+
+\begin{frame}[fragile]
+    \frametitle{对比与实验}
+    \framesubtitle{左算法右图表}
+    
+    \begin{textblock}{\posWidthHalf}(\posLeftX, \posTopY)
+        \begin{algorithm}[H]
+            \caption{对照组算法} \label{algo:left}
+            $Sum = \sum_{j=1}^{N} j^2$\;
+            输出最终结果 $Sum$\;
+        \end{algorithm}
+    \end{textblock}
+    
+    \begin{textblock}{\posWidthHalf}(\posRightX, \posTopY)
+        \begin{table}
+            \centering
+            \caption{算法性能对比表} \label{tab:perf}
+            \begin{tabular}{@{}lcc@{}}
+                \toprule
+                \textbf{算法} & \textbf{时间 (s)} \\
+                \midrule
+                算法 \ref{algo:left} (左侧) & 10.5 \\
+                算法 \ref{algo:right} (上一页) & \textbf{2.1} \\
+                \bottomrule
+            \end{tabular}
+        \end{table}
+    \end{textblock}
+\end{frame}
+
+\section{公式}
+
+% --- 数学公式展示 ---
+\begin{frame}
+    \frametitle{核心公式推导}
+    \framesubtitle{数学公式}
+    
+    \begin{textblock}{\posWidthFull}(\posLeftX, \posTopY)
+        这是一个居中且带标签的单行公式：
+        \begin{equation}
+            MR=MC \label{eq:einstein}
+        \end{equation}
+        
+        \vspace{0.5cm}
+        这是一个多行对齐公式（支持各自标记 Tag）：
+        \begin{align}
+            y=f(x) +u&= a x^2 + b x + c+u \label{eq:poly} \\
+            E(u|x) &=0= \int_{0}^{\infty} e^{-x^2} dx = \frac{\sqrt{\pi}}{2} \label{eq:integral}
+        \end{align}
+    \end{textblock}
+\end{frame}
+
+\section{表格}
+
+\begin{frame}
+    \frametitle{实验数据三线表}
+    \framesubtitle{数据展示}
+    
+    \begin{textblock}{\posWidthFull}(\posLeftX, \posTopY)
+        \centering
+        \renewcommand{\arraystretch}{0.9} % 撑开行高，让表格更美观
+        \begin{table}
+            \centering
+            \begin{tabular}{@{}lccc@{}}
+                \toprule
+                \textbf{评估模型} & \textbf{准确率 (Acc)} & \textbf{召回率 (Rec)} & \textbf{F1 分数} \\
+                \midrule
+                Baseline      & 0.85 & 0.83 & 0.84 \\
+                Model A       & 0.89 & 0.88 & 0.88 \\
+                Model B (Ours)& \textbf{0.92} & \textbf{0.91} & \textbf{0.91} \\
+                \bottomrule
+            \end{tabular}
+            \caption{这是您可以自定义的表格标题}
+            \label{tab:perf} % 设置标签，用于文内引用
+        \end{table}
+    \end{textblock}
+\end{frame}
+
+% 注意：开启 allowframebreaks，如果文献太多会自动拆成多页
+\begin{frame}[allowframebreaks]
+    \frametitle{参考文献}
+    \framesubtitle{References}
+    
+    % 手动向下压一点点，在视觉上对齐 \posTopY 的高度
+    \vspace*{0.4cm} 
+    
+    % 指定参考文献样式 (如 unsrt, plain, IEEEtran 等)
+    \bibliographystyle{unsrt} 
+    
+    % 指定您的 .bib 文件名 (假设您同目录下有一个 refs.bib 文件，这里不写后缀)
+    \bibliography{refs}
+\end{frame}
+
+% --- 末页 (致谢页) ---
+\thankyoupage
+
+\end{document}
